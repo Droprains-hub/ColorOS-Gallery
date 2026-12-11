@@ -1,0 +1,14 @@
+*.apk
+*.key
+*.pk8
+*.pem
+*.jks
+*.keystore
+build/
+work*/
+tools*/
+dex_orig/
+__pycache__/
+*.pyc
+*.zip
+*.idsig
