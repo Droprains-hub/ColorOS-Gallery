@@ -8,16 +8,7 @@
 | 版本 | 16.40.22（versionCode `16040022`） |
 | 最低系统 | Android 13（SDK 33），targetSdk 36 |
 | 已测试 | ColorOS 13、ColorOS 16 |
-| 安装包 | 见 [Releases](https://github.com/Droprains-hub/ColorOS-Gallery/releases)（本仓库不含 APK） |
-| 签名 | 修改版自签证书 `c0830dd9…107b`，与官方不同 |
 
-> **本仓库不包含 APK 本体。** 修改版 APK 约 209 MB，超过 GitHub 单文件 100 MB 限制，请作为 **Release 资产** 上传（见 `release/README.md`），不要直接提交进仓库。
-
-<!--
-界面预览：把截图放到 docs/images/ 后启用下面的图片
-![格式转换](docs/images/convert.png)
-![元数据编辑](docs/images/exif.png)
--->
 
 ## 功能特性
 
@@ -70,9 +61,6 @@ jpg jpeg jpe jfif png webp bmp tif tiff avif heic heif dng jxl gif
 - 每行可「编辑」与「恢复」本次打开时的值，统一「保存」后回读校验，并刷新原生详情页；
 - 可写格式：**JPG / JPEG、PNG、WEBP**；HEIC、AVIF 等只读格式会说明原因，不会假装保存成功。
 
-### 5. 关于相册
-
-**设置 → 关于相册**：作者「云熙遇椿」、GitHub 仓库链接。
 
 ## 温馨提示
 
@@ -88,15 +76,13 @@ jpg jpeg jpe jfif png webp bmp tif tiff avif heic heif dng jxl gif
 # 1. 卸载已安装的官方相册（系统镜像仍保留，可随时恢复）
 adb shell pm uninstall --user 0 com.coloros.gallery3d
 
-# 2. 安装修改版
-adb install -r 相册_16.40.22_格式转换与元数据.apk
+l -r 相册_16.40.22_格式转换与元数据.apk
 ```
 
-如果提示签名冲突，先彻底卸载再装：
+如果提示签名冲突，先彻底卸载：
 
 ```bash
 adb shell pm uninstall com.coloros.gallery3d
-adb install 相册_16.40.22_格式转换与元数据.apk
 ```
 
 想回到官方版：
@@ -105,9 +91,7 @@ adb install 相册_16.40.22_格式转换与元数据.apk
 adb shell cmd package install-existing com.coloros.gallery3d
 ```
 
-### 覆盖安装
 
-新包沿用旧修改版的签名，可直接覆盖安装同签名的旧修改版；官方相册使用另一张证书，**不能**覆盖安装官方 16.40.22。
 
 > 重装会清空相册自身的设置数据，首次打开需重新同意隐私协议；照片文件不受影响。
 
@@ -122,64 +106,6 @@ adb shell cmd package install-existing com.coloros.gallery3d
 - **私密保险箱不可跳转**  
   相册内不再提供跳转私密保险箱的入口，需要手动打开。
 
-## 校验
-
-```text
-相册_16.40.22_格式转换与元数据.apk（修改版）
-SHA-256: 824CCE81408DA4F7BF2C19AA767537A4D38F679F083A267AF6B3401529F0C6A0
-大小: 209,324,924
-签名证书 SHA-256: c0830dd975886ee25a53cac50672a83498f8b38428fc8ded9641a79b646a107b
-
-相册_16.40.22_mod.apk（上一版修改版，构建输入）
-SHA-256: 64AFE32144C09B71AF42390279AAEEA23E65D38F33AA4E6715BBB63EA49284B0
-大小: 209,328,971
-
-相册_16.40.22.apk（官方原包）
-SHA-256: 4955BA42F99ED4B20E9CA0BBCC95FEDB949DA75F474FB395153192D8527C4A17
-大小: 205,208,277
-```
-
-## 修改点
-
-只替换 / 新增 dex，不改资源、不改 Manifest：
-
-| dex | 修改内容 |
-| --- | --- |
-| `classes.dex` | `MainTabAlbumSetFragment.E1` 注入隐藏入口尝试（当前版本未生效，可移除） |
-| `classes2.dex` | `com.oplus.aiunit.vision.jp60.b(int,int)` 查询条件加入扩展名 / `image/*`，保留宽高有效性检查；照片查看页 `PhotoTopMenuDecoration` 菜单与详情刷新 |
-| `classes3.dex` | `SettingsActivity$SettingFragment.onCreatePreferences` 注入“显示的照片格式”和“作者 / GitHub”设置项 |
-| `classes18.dex` | `FormatFilter`：设置读写、勾选项、查询条件生成 |
-| `classes19.dex` | `AboutInfo`：作者 / GitHub 行 |
-| `classes20.dex` | 格式转换与 EXIF 编辑实现（新增，见 `patch/`） |
-
-## 目录结构
-
-```text
-README.md
-CHANGELOG.md
-CHECKSUMS.txt
-docs/
-  实现说明.md                    # 实现细节、SQL、签名与限制
-  提示词_格式支持与转换元数据.md    # 需求提示词（历史记录）
-release/
-  README.md                      # APK 发布流程与仓库信息建议
-  RELEASE_NOTES.md               # 可直接粘贴到 Release 的说明
-patch/                           # 新增功能源码与 APK 构建脚本
-```
-
-## 从源码构建
-
-`patch/build.py` 在上一版修改版（`相册_16.40.22_mod.apk`）的基础上重建 `classes2.dex`、`classes19.dex` 并加入 `classes20.dex`：
-
-```bash
-python patch/build.py 相册_16.40.22_mod.apk \
-  --work <含 smali.jar / baksmali.jar / exifinterface.jar / heifwriter.jar 的目录> \
-  --sdk <Android SDK> \
-  --output out.apk \
-  --signing-bundle <签名 bundle>
-```
-
-依赖 JDK 21、Python 3.11+、Android SDK 36 / Build Tools 36.0.0，细节见 `docs/实现说明.md`。
 
 ## 免责声明
 
